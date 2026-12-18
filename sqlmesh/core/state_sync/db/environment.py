@@ -11,7 +11,12 @@ from sqlmesh.core.state_sync.db.utils import (
     fetchall,
     fetchone,
 )
-from sqlmesh.core.environment import Environment, EnvironmentStatements, EnvironmentSummary
+from sqlmesh.core.environment import (
+    Environment,
+    EnvironmentMetadata,
+    EnvironmentStatements,
+    EnvironmentSummary,
+)
 from sqlmesh.utils.migration import index_text_type, blob_text_type
 from sqlmesh.utils.date import now_timestamp, time_like_to_str
 from sqlmesh.utils.errors import SQLMeshError
@@ -264,6 +269,27 @@ class EnvironmentState:
 
         env = self._environment_from_row(row)
         return env
+
+    def get_environment_metadata(self, environment: str) -> t.Optional[EnvironmentMetadata]:
+        """Fetches only the metadata required to detect concurrent environment updates.
+
+        This avoids loading the serialized snapshots, promoted snapshot IDs, and
+        requirements stored on the environment row.
+        """
+        required_fields = sorted(EnvironmentMetadata.all_fields())
+        row = fetchone(
+            self.engine_adapter,
+            self._environments_query(
+                where=exp.EQ(
+                    this=exp.column("name"),
+                    expression=exp.Literal.string(environment),
+                ),
+                required_fields=required_fields,
+            ),
+        )
+        if not row:
+            return None
+        return EnvironmentMetadata(**{field: row[i] for i, field in enumerate(required_fields)})
 
     def get_environment_statements(self, environment: str) -> t.List[EnvironmentStatements]:
         """Fetches the environment's statements from the environment_statements table.

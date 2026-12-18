@@ -25,7 +25,12 @@ from datetime import datetime
 
 from sqlmesh.core.console import Console, get_console
 from sqlmesh.core.engine_adapter import EngineAdapter
-from sqlmesh.core.environment import Environment, EnvironmentStatements, EnvironmentSummary
+from sqlmesh.core.environment import (
+    Environment,
+    EnvironmentMetadata,
+    EnvironmentStatements,
+    EnvironmentSummary,
+)
 from sqlmesh.core.snapshot import (
     Snapshot,
     SnapshotIdAndVersion,
@@ -342,6 +347,9 @@ class EngineAdapterStateSync(StateSync):
 
     def get_environment(self, environment: str) -> t.Optional[Environment]:
         return self.environment_state.get_environment(environment)
+
+    def get_environment_metadata(self, environment: str) -> t.Optional[EnvironmentMetadata]:
+        return self.environment_state.get_environment_metadata(environment)
 
     def get_environment_statements(self, environment: str) -> t.List[EnvironmentStatements]:
         return self.environment_state.get_environment_statements(environment)

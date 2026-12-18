@@ -15,7 +15,7 @@ from sqlmesh.core import constants as c, renderer
 from sqlmesh.core.config import EnvironmentSuffixTarget
 from sqlmesh.core.dialect import parse_one
 from sqlmesh.core.engine_adapter import create_engine_adapter
-from sqlmesh.core.environment import Environment, EnvironmentStatements
+from sqlmesh.core.environment import Environment, EnvironmentMetadata, EnvironmentStatements
 from sqlmesh.core.model import (
     FullKind,
     IncrementalByTimeRangeKind,
@@ -4249,6 +4249,60 @@ def test_get_environments_summary_only_prod(
 
 def test_get_environments_summary_no_env(state_sync: EngineAdapterStateSync) -> None:
     assert state_sync.get_environments_summary() == []
+
+
+def test_get_environment_metadata_missing(state_sync: EngineAdapterStateSync) -> None:
+    assert state_sync.get_environment_metadata("does_not_exist") is None
+
+
+def test_get_environment_metadata_unfinalized(
+    state_sync: EngineAdapterStateSync,
+    make_snapshot: t.Callable,
+) -> None:
+    snapshot = make_snapshot(SqlModel(name="a", query=parse_one("select a, ds")))
+    snapshot.categorize_as(SnapshotChangeCategory.BREAKING)
+    state_sync.push_snapshots([snapshot])
+
+    env = Environment(
+        name="dev",
+        snapshots=[snapshot.table_info],
+        start_at="2022-01-01",
+        end_at="2022-01-01",
+        plan_id="plan_abc",
+        previous_plan_id=None,
+    )
+    state_sync.promote(env)
+
+    metadata = state_sync.get_environment_metadata("dev")
+    assert metadata == EnvironmentMetadata(plan_id="plan_abc", finalized_ts=None)
+
+
+def test_get_environment_metadata_finalized_matches_full_environment(
+    state_sync: EngineAdapterStateSync,
+    make_snapshot: t.Callable,
+) -> None:
+    snapshot = make_snapshot(SqlModel(name="a", query=parse_one("select a, ds")))
+    snapshot.categorize_as(SnapshotChangeCategory.BREAKING)
+    state_sync.push_snapshots([snapshot])
+
+    env = Environment(
+        name="dev",
+        snapshots=[snapshot.table_info],
+        start_at="2022-01-01",
+        end_at="2022-01-01",
+        plan_id="plan_xyz",
+        previous_plan_id=None,
+    )
+    state_sync.promote(env)
+    state_sync.finalize(env)
+
+    metadata = state_sync.get_environment_metadata("dev")
+    full_env = state_sync.get_environment("dev")
+    assert full_env is not None
+    assert metadata is not None
+    assert metadata.plan_id == full_env.plan_id
+    assert metadata.finalized_ts == full_env.finalized_ts
+    assert metadata.finalized_ts is not None
 
 
 @time_machine.travel("2020-01-05 00:00:00 UTC")

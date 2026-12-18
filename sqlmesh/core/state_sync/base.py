@@ -11,6 +11,7 @@ from sqlglot import __version__ as SQLGLOT_VERSION
 from sqlmesh import migrations
 from sqlmesh.core.environment import (
     Environment,
+    EnvironmentMetadata,
     EnvironmentStatements,
     EnvironmentSummary,
 )
@@ -151,6 +152,21 @@ class StateReader(abc.ABC):
 
         Returns:
             The environment object.
+        """
+
+    @abc.abstractmethod
+    def get_environment_metadata(self, environment: str) -> t.Optional[EnvironmentMetadata]:
+        """Fetches the metadata required to detect concurrent environment updates.
+
+        This intentionally avoids loading serialized snapshots and other full-environment
+        fields; callers that only need ``plan_id`` and ``finalized_ts`` should prefer this
+        over :meth:`get_environment` to reduce state-store I/O.
+
+        Args:
+            environment: The environment name.
+
+        Returns:
+            The environment metadata, or ``None`` if the environment does not exist.
         """
 
     @abc.abstractmethod

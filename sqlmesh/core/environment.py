@@ -127,6 +127,18 @@ class EnvironmentSummary(PydanticModel):
         return self.expiration_ts is not None and self.expiration_ts <= now_timestamp()
 
 
+class EnvironmentMetadata(PydanticModel):
+    """Lightweight metadata needed to detect concurrent environment updates.
+
+    Reads this view instead of the full ``Environment`` row when callers only need to check
+    plan identity and finalization state, avoiding the cost of deserializing snapshots,
+    promoted snapshot IDs, and requirements.
+    """
+
+    plan_id: str
+    finalized_ts: t.Optional[int] = None
+
+
 class Environment(EnvironmentNamingInfo, EnvironmentSummary):
     """Represents an isolated environment.
 

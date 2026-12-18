@@ -944,7 +944,7 @@ class GenericContext(BaseContext, t.Generic[C]):
         def _block_until_finalized() -> str:
             for _ in range(env_check_attempts_num):
                 assert environment is not None  # mypy
-                environment_state = self.state_sync.get_environment(environment)
+                environment_state = self.state_sync.get_environment_metadata(environment)
                 if not environment_state:
                     raise SQLMeshError(f"Environment '{environment}' was not found.")
                 if environment_state.finalized_ts:
@@ -968,7 +968,7 @@ class GenericContext(BaseContext, t.Generic[C]):
 
             def _has_environment_changed() -> bool:
                 assert environment is not None  # mypy
-                current_environment_state = self.state_sync.get_environment(environment)
+                current_environment_state = self.state_sync.get_environment_metadata(environment)
                 return (
                     not current_environment_state
                     or current_environment_state.plan_id != plan_id_at_start
